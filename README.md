@@ -1,5 +1,9 @@
 # CampusSphere AI
 
+**[Try the booking clock in Google Colab](https://colab.research.google.com/github/Ekansh1242/DL2_turf/blob/main/demo.ipynb)** · [Preview on GitHub](demo.ipynb) · [Share feedback](https://github.com/Ekansh1242/DL2_turf/issues/new?template=campus_feedback.md)
+
+Choose **Runtime → Run all**. For an 08:00 slot, compare arriving at 07:29, 07:30 and 08:15 IST. The notebook runs the backend timing rules without Docker, a database or an API key. It simulates an empty schedule and makes no live reservations.
+
 **College problem:** Students at RCOEM booking sports turfs/courts hit
 double-bookings, wasted time, and no easy way to find an alternative
 when their preferred slot is taken.
