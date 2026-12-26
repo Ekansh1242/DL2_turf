@@ -316,3 +316,28 @@ def test_manual_booking_stores_campus_time(db, start, end):
     booking = db.get(Booking, result.booking_id)
     assert booking.start_time == datetime(2026, 8, 10, 8)
     assert booking.end_time == datetime(2026, 8, 10, 9)
+
+
+@pytest.mark.parametrize("end", [
+    "2026-08-10T08:00:00",        # zero duration
+    "2026-08-10T07:59:00",        # reversed
+    "2026-08-10T02:30:00Z",       # same instant as 08:00 IST
+    "2026-08-10T09:00:00+07:00",  # 07:30 IST
+])
+def test_reject_nonpositive_booking_interval(end):
+    from pydantic import ValidationError
+    from app.api.v1.bookings import ConfirmBookingIn
+
+    with pytest.raises(ValidationError, match="slot_end must be later"):
+        ConfirmBookingIn(resource_id="court", slot_start="2026-08-10T08:00:00", slot_end=end)
+
+
+def test_mixed_offsets_preserve_valid_booking_order():
+    from app.api.v1.bookings import ConfirmBookingIn
+
+    body = ConfirmBookingIn(
+        resource_id="court",
+        slot_start="2026-08-10T08:00:00+05:30",
+        slot_end="2026-08-10T03:30:00Z",
+    )
+    assert body.slot_end - body.slot_start == timedelta(hours=1)
