@@ -1,7 +1,7 @@
 from __future__ import annotations
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator, model_validator
 from sqlalchemy.orm import Session
 from app.core.security import get_current_user_id
 from app.db.session import get_db
@@ -19,6 +19,17 @@ class ConfirmBookingIn(BaseModel):
     resource_id: str
     slot_start: datetime
     slot_end: datetime
+
+    @field_validator("slot_start", "slot_end")
+    @classmethod
+    def campus_time(cls, value: datetime) -> datetime:
+        return to_local_naive(value)
+
+    @model_validator(mode="after")
+    def check_interval(self) -> ConfirmBookingIn:
+        if self.slot_end <= self.slot_start:
+            raise ValueError("slot_end must be later than slot_start")
+        return self
 
 
 class ConfirmBookingOut(BaseModel):
@@ -40,8 +51,8 @@ def confirm_booking(body: ConfirmBookingIn, db: Session = Depends(get_db), user_
     if resource is None:
         raise HTTPException(status_code=404, detail="Turf/resource not found.")
     slot = SlotWindow(
-        slot_start=to_local_naive(body.slot_start),
-        slot_end=to_local_naive(body.slot_end),
+        slot_start=body.slot_start,
+        slot_end=body.slot_end,
     )
     service = BookingService(db)
     result = service.book_slot(resource_id=body.resource_id, user_id=user_id, slot=slot, now=now_local(), created_via=CreatedVia.manual)
