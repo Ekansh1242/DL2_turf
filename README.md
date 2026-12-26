@@ -7,8 +7,23 @@ when their preferred slot is taken.
 **Solution:** A LangGraph agent that takes a natural-language booking
 request, checks real availability, and -- if there's a conflict --
 reasons over the actual open slots to pick and confirm the best
-alternative, with a deterministic backend guaranteeing no double-booking
-ever happens.
+alternative, with a shared booking service checking for conflicts before confirmation.
+
+[Run the backend tests](#tests-no-api-key-needed) · [Contribute](CONTRIBUTING.md)
+
+### Booking time examples
+
+For `POST /api/v1/bookings/confirm`, the following inputs describe the
+same 8–9 am slot in Nagpur on 10 August 2026.
+
+| Time convention | slot_start | slot_end |
+| --- | --- | --- |
+| Campus local | `2026-08-10T08:00:00` | `2026-08-10T09:00:00` |
+| UTC | `2026-08-10T02:30:00Z` | `2026-08-10T03:30:00Z` |
+| Explicit offset | `2026-08-10T08:00:00+05:30` | `2026-08-10T09:00:00+05:30` |
+
+The window opens at 07:30 IST. At 09:00 IST the slot is closed.
+Clients outside India should send explicit offsets.
 
 ## Why this is genuinely agentic (not just LangGraph sitting unused)
 
@@ -208,3 +223,8 @@ python -m unittest tests.test_timezone -v
 
 **Known limitation:** slots only open 30 minutes before they start (college rule), so live alternatives are few; the agent therefore also recommends later slots that are not yet bookable and says when they open.
 See [Tests](#tests-no-api-key-needed) for the full suite and focused clock checks.
+
+
+## License
+
+The project code and accompanying documentation are available under the [MIT License](LICENSE). This grant does not cover datasets, model weights or third-party assets.
