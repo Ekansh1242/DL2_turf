@@ -298,3 +298,21 @@ def test_analytics_tool_names_are_a_fixed_allowlist():
     from app.agents.analytics_agent import ToolChoice
     with pytest.raises(ValidationError):
         ToolChoice(tool="DROP TABLE bookings")
+
+
+@pytest.mark.parametrize("start,end", [
+    ("2026-08-10T02:30:00Z", "2026-08-10T03:30:00Z"),
+    ("2026-08-10T08:00:00+05:30", "2026-08-10T09:00:00+05:30"),
+    ("2026-08-10T08:00:00", "2026-08-10T09:00:00"),
+])
+def test_manual_booking_stores_campus_time(db, start, end):
+    from app.api.v1.bookings import ConfirmBookingIn, confirm_booking
+
+    body = ConfirmBookingIn(resource_id=db.test_resource.id, slot_start=start, slot_end=end)
+    with patch("app.api.v1.bookings.now_local", return_value=datetime(2026, 8, 10, 7, 30)), \
+         patch("app.services.booking_notification.notify_booking", return_value=False):
+        result = confirm_booking(body, db, db.test_user.id)
+    assert result.success
+    booking = db.get(Booking, result.booking_id)
+    assert booking.start_time == datetime(2026, 8, 10, 8)
+    assert booking.end_time == datetime(2026, 8, 10, 9)

@@ -8,7 +8,7 @@ from app.db.session import get_db
 from app.domain.models.models import Resource, User, CreatedVia, Booking
 from app.domain.services.booking_service import BookingService
 from app.domain.services.slot_window import SlotWindow
-from app.core.timezone import now_local
+from app.core.timezone import now_local, to_local_naive
 from app.services.receipt import build_receipt_pdf
 from app.services.email_service import send_booking_confirmation_email
 
@@ -39,7 +39,10 @@ def confirm_booking(body: ConfirmBookingIn, db: Session = Depends(get_db), user_
     resource = db.get(Resource, body.resource_id)
     if resource is None:
         raise HTTPException(status_code=404, detail="Turf/resource not found.")
-    slot = SlotWindow(slot_start=body.slot_start, slot_end=body.slot_end)
+    slot = SlotWindow(
+        slot_start=to_local_naive(body.slot_start),
+        slot_end=to_local_naive(body.slot_end),
+    )
     service = BookingService(db)
     result = service.book_slot(resource_id=body.resource_id, user_id=user_id, slot=slot, now=now_local(), created_via=CreatedVia.manual)
 
